@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ESC 2026 · Vienna</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+:root {
+  --bg:#0c0c0c; --surface:#161616; --border:#282828;
+  --gold:#D4A843; --white:#fff; --muted:#888; --dim:#444;
+  --mono:'Courier New',monospace; --serif:Georgia,serif;
+}
+body { background:var(--bg); color:var(--white); font-family:var(--serif); min-height:100vh; }
+
+/* NAME SCREEN */
+#name-screen {
+  display:flex; align-items:center; justify-content:center;
+  min-height:100vh; padding:32px 24px;
+}
+.nc { width:100%; max-width:360px; }
+.nc-esc  { font-family:var(--mono); font-size:10px; letter-spacing:.3em; color:var(--dim); text-transform:uppercase; margin-bottom:12px; }
+.nc-h1   { font-family:var(--serif); font-size:34px; font-weight:700; line-height:1.1; margin-bottom:6px; }
+.nc-sub  { font-size:13px; color:var(--muted); margin-bottom:40px; }
+.nc-lbl  { font-family:var(--mono); font-size:10px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; display:block; margin-bottom:10px; }
+#name-input {
+  width:100%; padding:12px 0; background:transparent; border:none;
+  border-bottom:1px solid var(--border); color:var(--white); font-size:22px;
+  outline:none; font-family:var(--serif); margin-bottom:28px;
+}
+#name-input::placeholder { color:var(--dim); }
+#name-btn {
+  width:100%; padding:14px; font-size:13px; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; border:none;
+  font-family:var(--mono); background:var(--surface); color:var(--dim); cursor:not-allowed;
+}
+#name-btn.on { background:var(--white); color:#000; cursor:pointer; }
+
+/* APP */
+#app { display:none; flex-direction:column; min-height:100vh; }
+
+header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px; border-bottom:1px solid var(--border);
+  position:sticky; top:0; background:var(--bg); z-index:20;
+}
+.h-title { font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:.2em; }
+.h-sub   { font-family:var(--mono); font-size:10px; color:var(--muted); margin-top:2px; }
+.h-saved { font-family:var(--mono); font-size:10px; color:var(--gold); opacity:0; transition:opacity .4s; }
+.h-saved.show { opacity:1; }
+
+/* col headers */
+.col-hdr {
+  display:flex; align-items:center; padding:10px 16px 8px;
+  border-bottom:1px solid var(--border); position:sticky; top:57px;
+  background:var(--bg); z-index:10;
+}
+.col-sp  { flex:1; }
+.col-lbl { width:38px; text-align:center; font-family:var(--mono); font-size:9px; color:var(--muted); letter-spacing:.04em; flex-shrink:0; }
+.col-tot { color:var(--gold); font-weight:700; }
+
+/* rows */
+.row { display:flex; align-items:center; padding:9px 16px; border-bottom:1px solid #181818; }
+.r-left { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+.r-num  { font-family:var(--mono); font-size:10px; color:var(--dim); width:18px; text-align:right; flex-shrink:0; }
+.r-flag { font-size:17px; flex-shrink:0; }
+.r-meta { min-width:0; }
+.r-artist { display:block; font-size:12px; font-weight:600; color:var(--white); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r-song   { display:block; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic; }
+.r-cells  { display:flex; gap:4px; align-items:center; flex-shrink:0; }
+
+.cell {
+  width:38px; height:34px; display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; cursor:pointer; border-radius:4px;
+  font-family:var(--mono); border:1px solid var(--border); background:#141414; color:var(--dim);
+  user-select:none;
+}
+.cell.filled { color:var(--white); background:#1e1e1e; border-color:#333; }
+.cell.active { background:var(--gold); color:#000; border-color:var(--gold); }
+
+.tot-cell {
+  width:38px; height:34px; display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:14px; font-weight:700;
+}
+.tot-cell.v { color:var(--gold); }
+.tot-cell.e { color:#2a2a2a; }
+
+/* bottom */
+.bottom {
+  position:fixed; bottom:0; left:0; right:0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 16px; background:var(--bg); border-top:1px solid var(--border); z-index:15;
+}
+.prog { font-family:var(--mono); font-size:11px; color:var(--muted); }
+#save-btn {
+  padding:11px 24px; font-size:12px; font-weight:700; letter-spacing:.1em;
+  font-family:var(--mono); text-transform:uppercase; border:none;
+  background:#1a1a1a; color:var(--dim); cursor:not-allowed;
+}
+#save-btn.on { background:var(--gold); color:#000; cursor:pointer; }
+
+/* numpad */
+#numpad {
+  display:none; position:fixed; bottom:0; left:0; right:0;
+  background:#111; border-top:1px solid var(--border); z-index:50; padding:12px 16px 28px;
+}
+.np-hdr   { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.np-lbl   { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.np-close { background:none; border:none; color:var(--muted); font-size:22px; cursor:pointer; line-height:1; padding:0 4px; }
+.np-disp  { text-align:center; font-size:44px; font-weight:700; font-family:var(--mono); margin-bottom:14px; min-height:56px; line-height:1; }
+.np-disp.empty { color:#333; }
+.np-grid  { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.nk { padding:15px 0; font-size:15px; font-weight:700; cursor:pointer; border-radius:5px; font-family:var(--mono); border:none; background:#1a1a1a; color:var(--white); }
+.nk.ok  { background:var(--gold); color:#000; }
+.nk.del { background:#120e00; color:var(--gold); }
+
+/* done screen */
+#done-screen {
+  display:none; align-items:center; justify-content:center;
+  min-height:100vh; padding:32px 24px; text-align:center;
+}
+.done-card { max-width:340px; }
+.done-num  { font-family:var(--mono); font-size:48px; font-weight:700; color:var(--gold); margin-bottom:8px; }
+.done-lbl  { font-size:14px; color:var(--muted); margin-bottom:32px; }
+.done-top  { text-align:left; margin-bottom:32px; }
+.done-top-title { font-family:var(--mono); font-size:9px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase; margin-bottom:14px; }
+.done-entry { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.done-rank  { font-family:var(--mono); font-size:11px; color:var(--dim); width:20px; }
+.done-flag  { font-size:18px; }
+.done-info  { flex:1; min-width:0; }
+.done-artist { display:block; font-size:13px; font-weight:600; color:var(--white); }
+.done-song   { display:block; font-size:10px; color:var(--muted); font-style:italic; }
+.done-score { font-family:var(--mono); font-size:14px; font-weight:700; color:var(--gold); }
+.done-btn {
+  width:100%; padding:14px; font-size:12px; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase; border:none; font-family:var(--mono);
+  background:var(--surface); color:var(--white); cursor:pointer;
+  border:1px solid var(--border);
+}
+</style>
+</head>
+<body>
+
+<!-- NAME -->
+<div id="name-screen">
+  <div class="nc">
+    <p class="nc-esc">Eurovision Song Contest</p>
+    <h1 class="nc-h1">Vienna 2026</h1>
+    <p class="nc-sub">Grand Final &middot; Scorecard</p>
+    <label class="nc-lbl" for="name-input">Tvoje ime</label>
+    <input id="name-input" type="text" placeholder="npr. Josip" maxlength="20" autocomplete="off">
+    <button id="name-btn" onclick="enterApp()">Ulaz</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">ESC &middot; VIENNA 2026</div>
+      <div class="h-sub" id="h-user">Grand Final</div>
+    </div>
+    <div class="h-saved" id="h-saved">Spremljeno</div>
+  </header>
+
+  <div class="col-hdr">
+    <span class="col-sp"></span>
+    <span class="col-lbl">Pjesma</span>
+    <span class="col-lbl">Vokal</span>
+    <span class="col-lbl">Kostim</span>
+    <span class="col-lbl">Stage</span>
+    <span class="col-lbl col-tot">Ukupno</span>
+  </div>
+
+  <div id="score-list" style="padding-bottom:80px"></div>
+
+  <div class="bottom">
+    <span class="prog" id="prog">0 / 25</span>
+    <button id="save-btn" onclick="saveScores()">Spremi ocjene</button>
+  </div>
+</div>
+
+<!-- DONE -->
+<div id="done-screen">
+  <div class="done-card">
+    <div class="done-num" id="done-filled">0</div>
+    <div class="done-lbl">ocijenjenih izvodaca</div>
+    <div class="done-top">
+      <div class="done-top-title">Tvoj top 5</div>
+      <div id="done-list"></div>
+    </div>
+    <button class="done-btn" onclick="backToScore()">Uredi ocjene</button>
+  </div>
+</div>
+
+<!-- NUMPAD -->
+<div id="numpad">
+  <div class="np-hdr">
+    <span class="np-lbl" id="np-lbl"></span>
+    <button class="np-close" onclick="closeNumpad()">&#215;</button>
+  </div>
+  <div class="np-disp empty" id="np-disp">-</div>
+  <div class="np-grid">
+    <button class="nk" onclick="nk('1')">1</button>
+    <button class="nk" onclick="nk('2')">2</button>
+    <button class="nk" onclick="nk('3')">3</button>
+    <button class="nk" onclick="nk('4')">4</button>
+    <button class="nk" onclick="nk('5')">5</button>
+    <button class="nk" onclick="nk('6')">6</button>
+    <button class="nk" onclick="nk('7')">7</button>
+    <button class="nk" onclick="nk('8')">8</button>
+    <button class="nk" onclick="nk('9')">9</button>
+    <button class="nk" onclick="nk('10')">10</button>
+    <button class="nk del" onclick="nk('DEL')">&#9003;</button>
+    <button class="nk ok" onclick="closeNumpad()">OK</button>
+  </div>
+</div>
+
+<script>
+var C = [
+  {id:1,  a:"Soren Torpegaard Lund",            s:"For Vi Gar Hjem",    f:"🇩🇰"},
+  {id:2,  a:"Sara Engels",                       s:"Fire",               f:"🇩🇪"},
+  {id:3,  a:"Noam Bettan",                       s:"Michelle",           f:"🇮🇱"},
+  {id:4,  a:"ESSYLA",                            s:"Dancing on the Ice", f:"🇧🇪"},
+  {id:5,  a:"Alis",                              s:"Nan",                f:"🇦🇱"},
+  {id:6,  a:"Akylas",                            s:"Ferto",              f:"🇬🇷"},
+  {id:7,  a:"LELEKA",                            s:"Ridnym",             f:"🇺🇦"},
+  {id:8,  a:"Delta Goodrem",                     s:"Eclipse",            f:"🇦🇺"},
+  {id:9,  a:"LAVINA",                            s:"Kraj Mene",          f:"🇸🇮"},
+  {id:10, a:"AIDAN",                             s:"Bella",              f:"🇮🇪"},
+  {id:11, a:"Daniel Zizka",                      s:"Crossroads",         f:"🇨🇿"},
+  {id:12, a:"DARA",                              s:"Bangaranga",         f:"🇧🇬"},
+  {id:13, a:"LELEK",                             s:"Andromeda",          f:"🇭🇷"},
+  {id:14, a:"LOOK MUM NO COMPUTER",              s:"Eins, Zwei, Drei",   f:"🇬🇧"},
+  {id:15, a:"Monroe",                            s:"Regarde !",          f:"🇫🇷"},
+  {id:16, a:"Satoshi",                           s:"Viva, Moldova",      f:"🇲🇩"},
+  {id:17, a:"Linda Lampenius & Pete Parkkonen",  s:"Liekheitin",         f:"🇫🇮"},
+  {id:18, a:"ALICJA",                            s:"Pray",               f:"🇵🇱"},
+  {id:19, a:"Lion Ceccah",                       s:"Solo Quiero Mas",    f:"🇱🇹"},
+  {id:20, a:"FELICIA",                           s:"My System",          f:"🇸🇪"},
+  {id:21, a:"Antigoni",                          s:"JALLA",              f:"🇨🇾"},
+  {id:22, a:"Sal Da Vinci",                      s:"Per Sempre Si",      f:"🇮🇹"},
+  {id:23, a:"JONAS LOVV",                        s:"YA YA YA",           f:"🇳🇴"},
+  {id:24, a:"Alexandra Capitanescu",             s:"Choke Me",           f:"🇷🇴"},
+  {id:25, a:"COSMO",                             s:"Tanzschein",         f:"🇦🇹"}
+];
+
+var FIELDS = ["song","vocal","kostim","stage"];
+var FLABELS = {song:"Pjesma", vocal:"Vokal", kostim:"Kostim", stage:"Stage"};
+
+var username = "", scores = {}, aid = null, af = null;
+
+// init
+var ni = document.getElementById("name-input");
+ni.addEventListener("input", function(){
+  document.getElementById("name-btn").classList.toggle("on", ni.value.trim().length > 0);
+});
+ni.addEventListener("keydown", function(e){ if(e.key==="Enter") enterApp(); });
+
+var saved = localStorage.getItem("esc2026-scores");
+if(saved) scores = JSON.parse(saved);
+var savedName = localStorage.getItem("esc2026-name");
+if(savedName) {
+  username = savedName;
+  document.getElementById("name-screen").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  document.getElementById("h-user").textContent = "Grand Final  " + username;
+  render();
+  updateProg();
+}
+
+function enterApp(){
+  var n = ni.value.trim(); if(!n) return;
+  username = n;
+  localStorage.setItem("esc2026-name", n);
+  document.getElementById("name-screen").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  document.getElementById("h-user").textContent = "Grand Final  " + n;
+  render();
+  updateProg();
+}
+
+function gv(id,f){ return (scores[id]&&scores[id][f]!==undefined) ? scores[id][f] : ""; }
+
+function rowTotal(id){
+  var s=scores[id]; if(!s) return null;
+  var vals=FIELDS.map(function(f){return s[f];}).filter(function(x){return x!==undefined&&x!=="";}).map(Number);
+  return vals.length===4 ? vals.reduce(function(a,b){return a+b;},0) : null;
+}
+
+function render(){
+  var list = document.getElementById("score-list");
+  list.innerHTML = "";
+  C.forEach(function(c){
+    var t = rowTotal(c.id);
+    var div = document.createElement("div");
+    div.className = "row";
+    var cells = FIELDS.map(function(f){
+      var v = gv(c.id,f);
+      var isAct = aid===c.id && af===f;
+      return '<div class="cell'+(v!==""?" filled":"")+(isAct?" active":"")+'" data-id="'+c.id+'" data-f="'+f+'">'+(v!==""?v:"-")+'</div>';
+    }).join("");
+    div.innerHTML =
+      '<div class="r-left">'+
+        '<span class="r-num">'+c.id+'</span>'+
+        '<span class="r-flag">'+c.f+'</span>'+
+        '<div class="r-meta">'+
+          '<span class="r-artist">'+c.a+'</span>'+
+          '<span class="r-song">'+c.s+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="r-cells">'+cells+
+        '<div class="tot-cell '+(t!==null?"v":"e")+'">'+(t!==null?t:"-")+'</div>'+
+      '</div>';
+    list.appendChild(div);
+  });
+  list.querySelectorAll(".cell").forEach(function(el){
+    el.addEventListener("click", function(){
+      openNumpad(parseInt(el.dataset.id), el.dataset.f);
+    });
+  });
+}
+
+function updateProg(){
+  var n = C.filter(function(c){return rowTotal(c.id)!==null;}).length;
+  document.getElementById("prog").textContent = n + " / 25";
+  document.getElementById("save-btn").classList.toggle("on", n>0);
+}
+
+function openNumpad(id,f){
+  aid=id; af=f;
+  var c=C.find(function(x){return x.id===id;});
+  document.getElementById("np-lbl").textContent = c.f+" "+c.a.split(" ")[0]+" - "+FLABELS[f];
+  refreshDisp();
+  document.getElementById("numpad").style.display = "block";
+  render();
+}
+function closeNumpad(){
+  aid=null; af=null;
+  document.getElementById("numpad").style.display = "none";
+  render();
+}
+function refreshDisp(){
+  var v = gv(aid,af);
+  var el = document.getElementById("np-disp");
+  el.textContent = v!=="" ? v : "-";
+  el.className = "np-disp"+(v===""?" empty":"");
+}
+function nk(key){
+  if(!aid||!af) return;
+  var cur = scores[aid]&&scores[aid][af]!==undefined ? scores[aid][af] : undefined;
+  var next;
+  if(key==="DEL"){
+    var s=cur!==undefined?String(cur):"";
+    var sl=s.slice(0,-1);
+    next = sl===""?undefined:parseInt(sl,10);
+  } else {
+    var j=(cur!==undefined?String(cur):"")+key;
+    var num=parseInt(j,10);
+    if(isNaN(num)) return;
+    next=Math.min(10,Math.max(1,num));
+  }
+  if(!scores[aid]) scores[aid]={};
+  if(next===undefined) delete scores[aid][af];
+  else scores[aid][af]=next;
+  localStorage.setItem("esc2026-scores", JSON.stringify(scores));
+  refreshDisp();
+  updateProg();
+  render();
+}
+
+function saveScores(){
+  var n=C.filter(function(c){return rowTotal(c.id)!==null;}).length;
+  if(n===0) return;
+  localStorage.setItem("esc2026-scores", JSON.stringify(scores));
+
+  // show done screen
+  var tops = C.map(function(c){
+    var t=rowTotal(c.id); return t!==null?{c:c,t:t}:null;
+  }).filter(Boolean).sort(function(a,b){return b.t-a.t;});
+
+  document.getElementById("done-filled").textContent = n;
+  var dl = document.getElementById("done-list");
+  dl.innerHTML = tops.slice(0,5).map(function(x,i){
+    return '<div class="done-entry">'+
+      '<span class="done-rank">'+(i+1)+'.</span>'+
+      '<span class="done-flag">'+x.c.f+'</span>'+
+      '<div class="done-info">'+
+        '<span class="done-artist">'+x.c.a+'</span>'+
+        '<span class="done-song">'+x.c.s+'</span>'+
+      '</div>'+
+      '<span class="done-score">'+x.t+'</span>'+
+    '</div>';
+  }).join("");
+
+  document.getElementById("app").style.display = "none";
+  document.getElementById("done-screen").style.display = "flex";
+}
+
+function backToScore(){
+  document.getElementById("done-screen").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+}
+
+document.addEventListener("click", function(e){
+  var np=document.getElementById("numpad");
+  if(np.style.display==="block"&&!np.contains(e.target)&&!e.target.classList.contains("cell")) closeNumpad();
+});
+</script>
+</body>
+</html>
